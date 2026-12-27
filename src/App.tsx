@@ -96,18 +96,20 @@ export function App() {
   }, [filter, filter.todo ? caught : null, kind, h, hour, sort]);
   const outNow = useMemo(() => rows.filter((c) => isOut(c, h, hour)).length, [rows, h, hour]);
 
-  const toggle = useCallback((id: string) => { toggleCaught(id); sheet.current?.kick(id); }, [toggleCaught]);
+  const has = useRef(caught);
+  has.current = caught;
+  const toggle = useCallback((id: string) => { sheet.current?.tick(id, !has.current.has(id)); toggleCaught(id); }, [toggleCaught]);
   const openDetail = useCallback((id: string) => { setOpen(null); setDetail(id); }, []);
 
-  // Colour flows from whatever was tapped. Keyboard presses (detail 0) switch at once, with no show.
+  // The rows arrive from the pill that was tapped. Keyboard presses (detail 0) switch at once, with no show.
   const pickKind = (k: Kind) => (e: MouseEvent<HTMLElement>) => {
     const pill = e.currentTarget;
     flushSync(() => setKind(k));
-    if (e.detail) sheet.current?.bloom(pill);
+    if (e.detail) sheet.current?.enter(pill);
   };
   useEffect(() => {
     const pill = document.querySelector<HTMLElement>(".tab[aria-pressed=true]");
-    if (pill) sheet.current?.bloom(pill);
+    if (pill) sheet.current?.enter(pill);
   }, []);
   const goLive = () => { setPicked(null); setOpen(null); requestAnimationFrame(() => sheet.current?.toTime(true)); };
   const noun = KINDS.find((k) => k.kind === kind)!.noun;
@@ -196,7 +198,6 @@ export function App() {
       </Panel>
       <Detail id={detail} close={() => setDetail(null)} at={at} settings={settings} wide={wide} caught={caught} toggle={toggle} />
       </div>
-      <canvas className="bloom" data-kind={kind} aria-hidden="true" />
     </div>
     </>
   );

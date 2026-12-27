@@ -122,7 +122,8 @@ h1 { font: 700 26px/36px var(--display); white-space: nowrap; }
 
 .row { position: relative; display: flex; align-items: center; width: var(--lane); height: var(--row); transition: opacity 200ms ease; }
 @starting-style { .row { opacity: 0; } }
-.bar { position: absolute; top: 0; height: 66px; background: var(--paper); border: 1px solid var(--rule); border-radius: 16px; }
+.bar { position: absolute; top: 0; height: 66px; background: var(--paper); border: 1px solid var(--rule); border-radius: 16px; transition: background-color 700ms ease; }
+.bar[data-caught] { background: var(--caught); --cut: var(--caught-solid); }
 .pic { display: block; flex: none; transform-origin: 50% 12%; }
 
 /* The label belongs to its chip: it rides the left edge while the chip is in view, then leaves with it.
@@ -142,9 +143,9 @@ h1 { font: 700 26px/36px var(--display); white-space: nowrap; }
 .place { flex: none; fill: var(--icon); }
 /* The dial is drawn in line, in the same grey */
 .speed { flex: none; stroke: var(--icon); }
-.place .cut { fill: none; stroke: var(--paper); stroke-linecap: round; stroke-linejoin: round; }
+.place .cut { fill: none; stroke: var(--cut, var(--paper)); stroke-linecap: round; stroke-linejoin: round; }
 .place .line-of { fill: none; stroke: var(--icon); stroke-linecap: round; stroke-linejoin: round; }
-.place .hole { fill: var(--paper); }
+.place .hole { fill: var(--cut, var(--paper)); }
 .speed-rest { opacity: 0.4; }
 .result-where :is(.place, .speed) { display: inline-block; vertical-align: -2px; margin-right: 5px; }
 .detail-where { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
@@ -175,13 +176,12 @@ h1 { font: 700 26px/36px var(--display); white-space: nowrap; }
 .track { position: absolute; left: 20px; right: 20px; bottom: 4px; }
 .track div { height: 3px; border-radius: 2px; background: var(--thumb); }
 
-/* Colour that flows out of a pill. Drawn by wave.ts; multiply keeps the text under it dark. */
+/* Colour that flows through a card when it is ticked off (spray.ts). Under the label, so the text stays crisp. */
 [data-kind="insect"] { --a: var(--insect-a); --b: var(--insect-b); --c: var(--insect-c); }
 [data-kind="fish"] { --a: var(--fish-a); --b: var(--fish-b); --c: var(--fish-c); }
 [data-kind="sea"] { --a: var(--sea-a); --b: var(--sea-b); --c: var(--sea-c); }
-/* Below the strip Safari samples. Fades in from the top of the pills (--from, set by bloom.ts), so nothing above them is tinted. */
-.bloom { position: fixed; z-index: 8; inset: 8px 0 0; width: 100%; height: calc(100% - 8px); opacity: 0; pointer-events: none; mix-blend-mode: multiply; mask-image: linear-gradient(transparent var(--from, 0px), var(--mask) calc(var(--from, 0px) + 44px)); }
-.tab::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; opacity: 0; background: linear-gradient(transparent, var(--a)); }
+.spray { position: absolute; z-index: 0; inset: 0; overflow: clip; border-radius: 15px; pointer-events: none; }
+.spray canvas { position: absolute; top: 0; height: 100%; opacity: 0; }
 
 /* Last chance */
 .last { display: flex; align-items: center; height: 66px; border: 1px solid var(--rule-soft); border-radius: 8px; background: var(--paper-2); overflow: clip; }
@@ -284,7 +284,6 @@ h3 span { font-weight: 400; color: var(--muted); margin-left: 6px; }
 @media (min-width: 900px) {
   .app { --side: 28px; }
   .sky-edge { display: none; }
-  .bloom { top: 0; height: 100%; }
   .ruler { top: 0; }
   .clock { justify-content: flex-start; gap: 20px; }
   h1 { font-size: 30px; }

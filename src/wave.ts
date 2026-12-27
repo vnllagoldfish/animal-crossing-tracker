@@ -1,20 +1,20 @@
 /**
- * One wave of colour, drawn as a loose curtain: it sags where the pill is, noise pulls its edge
- * about as it falls, and the hue drifts across it, so no circle or ellipse ever shows.
+ * One wave of colour, drawn as a loose curtain: it leads where it was tapped, noise pulls its edge
+ * about as it crosses the card, and the hue drifts across it, so no circle or ellipse ever shows.
  * It is all soft gradients, so it is drawn tiny and scaled up, which keeps it cheap on a phone.
  */
 const MS = 1350;
-const SHRINK = 5;
+const SHRINK = 2;
 
 const VERTEX = "attribute vec2 p; varying vec2 uv; void main() { uv = vec2(p.x, -p.y) * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }";
 const FRAGMENT = `
 precision highp float;
 varying vec2 uv;
-uniform vec2 from;    // the pill, 0 to 1
+uniform vec2 from;    // where it starts, 0 to 1
 uniform float aspect; // width / height
 uniform float t;      // 0 to 1
 uniform float seed;
-uniform vec3 a, b, c; // near the pill, on the way, leading edge
+uniform vec3 a, b, c; // near the start, on the way, leading edge
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -24,11 +24,12 @@ float noise(vec2 p) {
 }
 
 void main() {
-  float x = (uv.x - from.x) * min(aspect, 1.3);
-  float y = (uv.y - from.y) / (1.0 - from.y);
+  // A card is wide and low, so the curtain is drawn sideways: x runs down the card, y along it.
+  float x = (uv.y - from.y) * 0.7;
+  float y = (uv.x - from.x) / (1.0 - from.x);
 
-  // How far down the wave this point is. The sides lag the pill, then level off.
-  vec2 q = vec2(x * 2.6, y * 1.5 - t * 1.1) + seed;
+  // How far along the wave this point is. The edges lag the start, then level off.
+  vec2 q = vec2(x * 2.6, y * max(1.5, aspect * 0.22) - t * 1.1) + seed;
   float drift = noise(q) - 0.5;
   float curl = noise(q * 2.1 + drift * 1.6 + 7.0) - 0.5;
   float lag = 0.3 * (1.0 - exp(-x * x * 9.0));
@@ -100,7 +101,7 @@ export function drawWave(canvas: HTMLCanvasElement, x: number, y: number): Anima
   const clock = canvas.animate([{ opacity: 1 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: MS });
   const time = at("t");
   const draw = () => {
-    if (clock.playState === "finished" || clock.playState === "idle") return;
+    if (clock.playState === "finished" || clock.playState === "idle" || !canvas.isConnected) return;
     gl.uniform1f(time, Math.min(Number(clock.currentTime ?? 0) / MS, 1));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     requestAnimationFrame(draw);

@@ -1,9 +1,10 @@
 import { type CSSProperties, type KeyboardEvent, memo, type PointerEvent, type ReactNode, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useReducer, useRef } from "react";
-import { bloom } from "./bloom";
 import { type Critter, hoursText, type Hemisphere, isAllDay, type Segment, segments, stretchAt, timeLeft } from "./critters";
+import { enter } from "./entrance";
 import { Place } from "./places";
 import { ROW, SheetPhysics } from "./physics";
 import type { Settings } from "./store";
+import { spray } from "./spray";
 import { clock, clockText, DAY, HOUR, hourOf, shortDate } from "./time";
 import { bells, Icon, Picture, Speed, speedText, Tick } from "./ui";
 
@@ -18,7 +19,7 @@ const LEAD = 74;
 /** Where a label's text begins, counted from its left edge. */
 const TEXT_AT = 82;
 
-export interface SheetHandle { toTime: (smooth: boolean) => void; kick: (id: string) => void; bloom: (origin: HTMLElement) => void }
+export interface SheetHandle { toTime: (smooth: boolean) => void; tick: (id: string, on: boolean) => void; enter: (origin: HTMLElement) => void }
 
 interface Props {
   ref: Ref<SheetHandle>;
@@ -168,7 +169,21 @@ export function Sheet(p: Props) {
     home.current = left;
     jump(left, smooth);
   };
-  useImperativeHandle(p.ref, () => ({ toTime, kick: (id) => physics.current?.kick(id), bloom: (origin) => bloom(root.current!, origin) }));
+  /** A critter was ticked or unticked: its picture swings, and a new catch fills its card with colour. */
+  const tick = (id: string, on: boolean) => {
+    physics.current?.kick(id);
+    const c = rows.find((r) => r.id === id);
+    if (!on || !c) return;
+    const { left, width } = view.current;
+    for (const bar of bars.current) {
+      if (bar.dataset.of !== id || bar.hasAttribute("data-off")) continue;
+      const start = Number(bar.dataset.start);
+      const a = Math.max(left - start, 0);
+      const b = Math.min(left + width, Number(bar.dataset.end)) - start;
+      if (b - a > 20) spray(bar, c.kind, a, b - a);
+    }
+  };
+  useImperativeHandle(p.ref, () => ({ toTime, tick, enter: (origin) => enter(root.current!, origin) }));
 
   // Crossing midnight moves the strip's start. Shift with it, so nothing appears to jump.
   const seen = useRef<number | null>(null);
@@ -313,7 +328,7 @@ const Row = memo(function Row({ c, from, segs, now, left, settings, on, toggle, 
         const end = ((s.end - from) / HOUR) * HOUR_WIDTH;
         const when = s.start !== now ? chipText(c, settings.hemisphere, s.start, settings.h24) : left === "All day" ? left : `Active ${left}`;
         return (
-      <div key={s.start} className="bar" data-start={start} data-end={end} style={{ left: start, width: end - start }}>
+      <div key={s.start} className="bar" data-of={c.id} data-caught={on || undefined} data-start={start} data-end={end} style={{ left: start, width: end - start }}>
       <div className="label">
         <span data-cell="tick"><Tick c={c} on={on} toggle={toggle} /></span>
         <button type="button" className="label-button" data-cell="name" onClick={() => open(c.id)}>

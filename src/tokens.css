@@ -9,6 +9,8 @@
   --paper-3: #f0eeec;
   --rule: #0000001a;
   --thumb: #18181838;
+  /* A collected card, and the same grey as it looks on the board (for details cut out of icons) */
+  --caught: #c9c9c933; --caught-solid: #efeeed;
   --mask: #000000;
   --hour-rule: #18181814;
   --label: #464646;
@@ -30,7 +32,7 @@
   --cloud-soft: #ffffff61;
   --cloud-night: #5a659f; --cloud-soft-night: #8f9ad44d;
 
-  /* The wash behind a tab change: near the pill, on the way, far edge */
+  /* The spray through a card when it is ticked off: near the checkbox, on the way, far edge */
   --insect-a: #e9fcab; --insect-b: #ffe1b7; --insect-c: #ffb5db;
   --fish-a: #bcfaf3; --fish-b: #b2d4ff; --fish-c: #cbacff;
   --sea-a: #ffb6e7; --sea-b: #f8c3f5; --sea-c: #bac5ff;
