@@ -1,0 +1,44 @@
+/* Colours and type from the Figma frame "iPhone 17 - 8". */
+:root {
+  --ink: #181818;
+  --ink-2: #181818cc;
+  --muted: #6d6b69;
+  --ink-3: #1818189e;
+  --paper: #ffffff;
+  --paper-2: #f8f7f6;
+  --paper-3: #f0eeec;
+  --rule: #0000001a;
+  --thumb: #18181838;
+  --mask: #000000;
+  --hour-rule: #18181814;
+  --label: #464646;
+  --icon: #b2afaf;
+  --gold: #ca8908;
+  --rule-soft: #0000000d;
+  --edge: #8f8c89;
+  --pink: #fe3963;
+  --pink-ink: #d3123f;
+  --mint: #20e4ad;
+  --mint-ink: #07795a;
+  --mint-wash: #d9f9ef;
+  --on-pink: #ffffff;
+  --scrim: #18181852;
+
+  /* Sky colours through the day are in sky.ts */
+  --sun: #ffdc57; --sun-low: #ff9a6b; --moon: #fff6d6; --moon-spot: #eadfb6; --star: #ffffff;
+  --cloud: #eee1e1;
+  --cloud-soft: #ffffff61;
+  --cloud-night: #5a659f; --cloud-soft-night: #8f9ad44d;
+
+  /* The wash behind a tab change: near the pill, on the way, far edge */
+  --insect-a: #e9fcab; --insect-b: #ffe1b7; --insect-c: #ffb5db;
+  --fish-a: #bcfaf3; --fish-b: #b2d4ff; --fish-c: #cbacff;
+  --sea-a: #ffb6e7; --sea-b: #f8c3f5; --sea-c: #bac5ff;
+
+  --text: "Funnel Sans Variable", "Funnel Sans", system-ui, sans-serif;
+  /* Served by Adobe Fonts (see index.html). The text face covers for it until it arrives. */
+  --display: "obviously", "Funnel Sans Variable", system-ui, sans-serif;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}

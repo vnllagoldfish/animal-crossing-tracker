@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <script>
+      // For a few seconds after a deploy, this page can name a script that has just been replaced. Try again instead of staying blank.
+      addEventListener("error", function (e) {
+        var src = e.target && (e.target.src || e.target.href) || "";
+        if (src.indexOf(location.origin + "/assets/index-") !== 0) return;
+        try {
+          var now = Date.now(), last = JSON.parse(sessionStorage.getItem("acnh.retry") || "[]").filter(function (t) { return now - t < 60000; });
+          if (last.length >= 5) return;
+          sessionStorage.setItem("acnh.retry", JSON.stringify(last.concat(now)));
+          setTimeout(function () { location.reload(); }, 1500);
+        } catch (_) {}
+      }, true);
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Active Now: Animal Crossing critter tracker</title>
+    <meta name="description" content="See which insects, fish and sea creatures are out on your Animal Crossing: New Horizons island right now, or at any time you pick." />
+    <meta name="theme-color" content="#9af3ff" />
+    <!-- Obviously, from the owner's Adobe Fonts project. Loaded without holding up the page. Raise v after changing the project, or browsers keep the old copy. -->
+    <link rel="preconnect" href="https://use.typekit.net" crossorigin />
+    <link rel="stylesheet" href="https://use.typekit.net/vae3ghr.css?v=2" media="print" onload="this.media='all'" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Active Now needs JavaScript to work out what is out at your time.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
