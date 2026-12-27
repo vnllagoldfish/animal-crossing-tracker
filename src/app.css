@@ -122,12 +122,13 @@ h1 { font: 700 26px/36px var(--display); white-space: nowrap; }
 
 .row { position: relative; display: flex; align-items: center; width: var(--lane); height: var(--row); transition: opacity 200ms ease; }
 @starting-style { .row { opacity: 0; } }
-.bar { position: absolute; top: 0; height: 66px; background: var(--paper); border: 1px solid var(--rule); border-radius: 16px; transition: background-color 700ms ease; }
-.bar[data-caught] { background: var(--caught); --cut: var(--caught-solid); }
+/* Clips what is inside it. `clip`, not `hidden`, which would stop the label sticking to the screen edge. */
+.bar { overflow: clip; position: absolute; top: 0; height: 66px; background: var(--paper); border: 1px solid var(--rule); border-radius: 16px; transition: background-color 700ms ease; }
+.bar[data-caught] { background: var(--caught); --cut: var(--caught); }
 .pic { display: block; flex: none; transform-origin: 50% 12%; }
 
 /* The label belongs to its chip: it rides the left edge while the chip is in view, then leaves with it.
-   Only the tick and picture count towards its width, so the name may run past the end of a short chip. */
+   Only the tick and picture count towards its width, so they stay put until the chip has nearly gone. */
 .label { position: sticky; z-index: 1; left: 0; display: flex; align-items: center; width: 80px; height: 64px; padding-left: 6px; transition: opacity 150ms ease; }
 .label > *, .label-button > * { flex: none; }
 .bar[data-off] .label { visibility: hidden; }
@@ -162,6 +163,8 @@ h1 { font: 700 26px/36px var(--display); white-space: nowrap; }
 /* A short chip: the place and the time left, and nothing cut off */
 [data-mode="tight"] .meta { mask-image: none; overflow: visible; }
 [data-mode="tight"] :is(.meta-sell, .meta-left .icon) { display: none; }
+/* Text fades out just before the end of its card, never past it */
+:is([data-mode="loose"], [data-mode="tight"], [data-mode="compact"]) .label-text { width: min(var(--inside), 340px); mask-image: linear-gradient(90deg, var(--mask) calc(100% - 16px), transparent); }
 [data-mode="loose"] .meta { display: none; }
 [data-mode="loose"] .meta-hours { display: block; }
 [data-mode="loose"] .label { opacity: 0.72; }

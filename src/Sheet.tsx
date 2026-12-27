@@ -113,6 +113,8 @@ export function Sheet(p: Props) {
       // Text stops where its chip stops.
       const text = `${Math.round(Math.max(room - TEXT_AT - 6, 0))}px`;
       if (bar.style.getPropertyValue("--room") !== text) bar.style.setProperty("--room", text);
+      const inside = `${Math.round(Math.min(Math.max(chip - TEXT_AT - 4, 0), 400))}px`;
+      if (bar.style.getPropertyValue("--inside") !== inside) bar.style.setProperty("--inside", inside);
     }
     travel();
     if (pick().map((c) => c.id).join() !== boardKey) redraw();
