@@ -15,9 +15,13 @@ const STEP = 5 * 60_000;
 const HOUR_WIDTH = 144;
 const WIDTH = RANGE_HOURS * HOUR_WIDTH;
 /** The pink line rests in the gap between pictogram and name, as drawn. */
-const LEAD = 74;
+const LEAD = 94;
 /** Where a label's text begins, counted from its left edge. */
-const TEXT_AT = 82;
+const TEXT_AT = 102;
+/** Cards closing the gap a removed one left: slow and eased at both ends, so the eye can follow them. */
+const CLOSE = { duration: 480, easing: "cubic-bezier(0.45, 0, 0.15, 1)" };
+/** Cards making room for a new one: quick, so they are out of its way as it fades in. */
+const OPEN = { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
 
 export interface SheetHandle { toTime: (smooth: boolean) => void; tick: (id: string, on: boolean) => void; enter: (origin: HTMLElement) => void }
 
@@ -107,8 +111,8 @@ export function Sheet(p: Props) {
       if (off) continue;
       const labelAt = Math.max(start, left);
       const chip = end - labelAt;
-      const room = Math.min(chip, Math.max(left + width - labelAt, 200));
-      const mode = chip < 150 ? "loose" : room >= 318 ? "full" : room >= 240 ? "compact" : "tight";
+      const room = Math.min(chip, Math.max(left + width - labelAt, 220));
+      const mode = chip < 170 ? "loose" : room >= 352 ? "full" : room >= 260 ? "compact" : "tight";
       if (bar.dataset.mode !== mode) bar.dataset.mode = mode;
       // Text stops where its chip stops.
       const text = `${Math.round(Math.max(room - TEXT_AT - 6, 0))}px`;
@@ -140,13 +144,15 @@ export function Sheet(p: Props) {
     const items = [...lanes.current!.querySelectorAll<HTMLElement>("[data-row]")];
     shown.current = new Map(items.map((el, i) => [el.dataset.row!, i]));
     bars.current = [...lanes.current!.querySelectorAll<HTMLElement>(".bar")];
-    if (drawn.current === rows && before.size && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // The same list, or one critter ticked out of it by the filter. A new list has its own entrance.
+    const same = drawn.current === rows || Math.abs(drawn.current.length - rows.length) === 1;
+    if (same && before.size && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const scrolled = scrollY - page.current; // a shorter list can pull the page up
       items.forEach((el, i) => {
         const was = before.get(el.dataset.row!);
         const by = was === undefined ? 0 : (was - i) * ROW + scrolled;
         // Added on top of whatever is still moving, so quick changes never jump.
-        if (by) el.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)", composite: "add" });
+        if (by) el.animate([{ translate: `0 ${by}px` }, { translate: "0 0" }], { ...(by > 0 ? CLOSE : OPEN), composite: "add" });
       });
     }
     page.current = scrollY;
