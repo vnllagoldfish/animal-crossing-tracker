@@ -6,7 +6,7 @@ import { ROW, SheetPhysics } from "./physics";
 import type { Settings } from "./store";
 import { spray } from "./spray";
 import { clock, clockText, DAY, HOUR, hourOf, shortDate } from "./time";
-import { bells, Icon, Picture, Speed, speedText, Tick } from "./ui";
+import { bells, Icon, Picture, Size, sizeText, Speed, speedText, Tick } from "./ui";
 
 /** The strip covers the whole day plus six hours either side of it. */
 export const RANGE_HOURS = 36;
@@ -344,13 +344,18 @@ const Row = memo(function Row({ c, from, segs, now, left, settings, on, toggle, 
           <span className="label-text">
             <strong>{c.name}</strong>
             <span className="meta">
+              <span className="meta-pair">
               <span className="meta-where">
                 {c.kind === "sea" && c.speed
                   ? <><Speed speed={c.speed} /><span><span className="sr">Speed: </span>{speedText(c.speed)}</span></>
                   : <><Place where={c.where} /><span>{c.where}</span></>}
               </span>
+              {c.shadow && <span className="meta-size"><Size shadow={c.shadow} fish={c.kind === "fish"} /><span><span className="sr">Size: </span>{sizeText(c.shadow)}</span></span>}
+              </span>
+              <span className="meta-pair">
               <span className="meta-left"><Icon name="bell" w={11} h={11} />{when}</span>
               <span className="meta-sell"><span className="coin"><Icon name="coin" w={8} h={7} /></span>{bells(c.sell)}<span className="sr"> bells</span></span>
+              </span>
             </span>
             <span className="meta-hours">Out {hoursText(c, settings.hemisphere, settings.h24)}</span>
           </span>

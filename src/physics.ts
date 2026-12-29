@@ -33,7 +33,7 @@ interface Body {
 }
 
 /** Height of a row and the gap under it */
-export const ROW = 74;
+export const ROW = 80;
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 

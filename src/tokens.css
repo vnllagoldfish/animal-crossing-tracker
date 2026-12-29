@@ -11,6 +11,8 @@
   --thumb: #18181838;
   /* A collected card: #c9c9c9 at 20% over white */
   --caught: color-mix(in srgb, #c9c9c9 20%, #ffffff);
+  /* The small tags on a card */
+  --tag: #00000005; --tag-edge: #00000008;
   --mask: #000000;
   --hour-rule: #18181814;
   --label: #464646;

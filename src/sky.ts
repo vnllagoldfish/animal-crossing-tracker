@@ -40,6 +40,24 @@ const light = (c: RGB) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 
+/** The sky at one moment, at rest. The night share runs 0 to 1; the tone says which text colour reads on it. */
+function mixAt(t: number) {
+  const h = (((t % DAY) + DAY) % DAY) / HOUR;
+  const i = KEYS.findIndex((k) => k.h > h);
+  const a = KEYS[i - 1];
+  const b = KEYS[i];
+  const k = (h - a.h) / (b.h - a.h);
+  const top = blend(a.top, b.top, k);
+  const night = mix(a.night, b.night, k);
+  const tone = night > 0.4 ? "night" : light(top) < 0.5 ? "dim" : "day";
+  return { h, top, low: blend(a.low, b.low, k), hold: mix(a.hold, b.hold, k), night, tone };
+}
+/** For a small sky with text low down in it: `bright` says that part of the sky needs dark text. */
+export const skyAt = (t: number) => {
+  const { top, low, night } = mixAt(t);
+  return { top: css(top), low: css(low), night, bright: light(blend(top, low, 0.7)) > 0.22 };
+};
+
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const wide = matchMedia("(min-width: 900px)");
 
@@ -106,26 +124,18 @@ export class SkyClock {
   }
 
   private draw() {
-    const h = (((this.shown % DAY) + DAY) % DAY) / HOUR;
-    const i = KEYS.findIndex((k) => k.h > h);
-    const a = KEYS[i - 1];
-    const b = KEYS[i];
-    const k = (h - a.h) / (b.h - a.h);
-    const top = blend(a.top, b.top, k);
-    const night = mix(a.night, b.night, k);
+    const { h, top, low, hold, night, tone } = mixAt(this.shown);
     this.top = top;
     this.edge.style.backgroundColor = css(top);
     const s = this.el.style;
     s.setProperty("--top", css(top));
-    s.setProperty("--low", css(blend(a.low, b.low, k)));
-    s.setProperty("--hold", `${mix(a.hold, b.hold, k).toFixed(1)}%`);
+    s.setProperty("--low", css(low));
+    s.setProperty("--hold", `${hold.toFixed(1)}%`);
     s.setProperty("--night", night.toFixed(3));
     s.setProperty("--turn", (h > 12 ? h - 24 : h).toFixed(2));
     // Clouds fall into shadow just as the clock turns white, so it reads on them too.
     s.setProperty("--shade", `${(Math.min(Math.max((night - 0.3) / 0.18, 0), 1) * 100).toFixed(0)}%`);
     // Dark or white clock, whichever reads better on this sky.
-    const lum = light(top);
-    const tone = night > 0.4 ? "night" : lum < 0.5 ? "dim" : "day";
     if (this.world.dataset.sky !== tone) this.world.dataset.sky = tone;
 
     this.place(this.sun, (h - SUN.rise) / (SUN.set - SUN.rise));

@@ -78,7 +78,7 @@ h1 { font: 700 23px/36px var(--display); white-space: nowrap; }
 .badge { position: absolute; top: 4px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--pink-ink); color: var(--on-pink); font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; }
 .pill { height: 36px; padding: 0 16px; border-radius: 18px; background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 600; transition: transform 140ms var(--ease-out), opacity 200ms ease; }
 @starting-style { .pill { opacity: 0; transform: scale(0.95); } }
-:is(.tool, .pill, .tab, .to-now, .solid):active { transform: scale(0.97); }
+:is(.tool, .pill, .tab, .to-now, .solid, .catch, .round-close):active { transform: scale(0.97); }
 
 /* Tabs: the open one is the sheet's own folder tab */
 .tabs { flex: none; display: flex; gap: 6px; height: 47px; }
@@ -123,13 +123,13 @@ h1 { font: 700 23px/36px var(--display); white-space: nowrap; }
 .row { position: relative; display: flex; align-items: center; width: var(--lane); height: var(--row); transition: opacity 200ms ease; }
 @starting-style { .row { opacity: 0; } }
 /* Clips what is inside it. `clip`, not `hidden`, which would stop the label sticking to the screen edge. */
-.bar { overflow: clip; position: absolute; top: 0; height: 66px; background: var(--paper); border: 1px solid var(--rule); border-radius: 16px; transition: background-color 700ms ease; }
+.bar { overflow: clip; position: absolute; top: 0; height: 72px; background: var(--paper); border: 1px solid var(--rule); border-radius: 16px; transition: background-color 700ms ease; }
 .bar[data-caught] { background: var(--caught); --cut: var(--caught); }
 .pic { display: block; flex: none; transform-origin: 50% 12%; }
 
 /* The label belongs to its chip: it rides the left edge while the chip is in view, then leaves with it.
    Only the tick and picture count towards its width, so they stay put until the chip has nearly gone. */
-.label { position: sticky; z-index: 1; left: 0; display: flex; align-items: center; gap: 4px; width: 100px; height: 64px; padding-left: 12px; transition: opacity 150ms ease; }
+.label { position: sticky; z-index: 1; left: 0; display: flex; align-items: center; gap: 4px; width: 100px; height: 70px; padding-left: 12px; transition: opacity 150ms ease; }
 .label > *, .label-button > * { flex: none; }
 .bar[data-off] .label { visibility: hidden; }
 .label-button { display: flex; align-items: center; height: 100%; border-radius: 14px; }
@@ -137,8 +137,10 @@ h1 { font: 700 23px/36px var(--display); white-space: nowrap; }
 .pic img { width: 56px; height: 56px; }
 .label-text { display: grid; gap: 4px; min-width: 0; }
 .label strong { font-size: 14px; letter-spacing: -0.01em; white-space: nowrap; }
-.meta { display: flex; gap: 8px; max-width: var(--room); font-size: 11px; font-weight: 600; line-height: 13px; white-space: nowrap; color: var(--label); }
-.meta > span { flex: none; display: flex; align-items: center; gap: 5px; }
+/* Small tags, as drawn. In pairs, place with size and time with price, so a narrow card gets two tidy lines. */
+.meta { display: flex; flex-wrap: wrap; gap: 3px 4px; max-width: var(--room); max-height: 41px; overflow: clip; font-size: 10px; font-weight: 600; line-height: 13px; white-space: nowrap; color: var(--label); }
+.meta-pair { flex: none; display: flex; gap: 4px; }
+.meta-pair > span { flex: none; display: flex; align-items: center; gap: 5px; height: 19px; padding: 0 5px; border: 1px solid var(--tag-edge); border-radius: 5px; background: var(--tag); }
 .meta .icon { color: var(--icon); }
 /* Solid, in the grey of the bell. Cuts are drawn in the paper colour. */
 .place { flex: none; fill: var(--icon); }
@@ -147,22 +149,15 @@ h1 { font: 700 23px/36px var(--display); white-space: nowrap; }
 .place .cut { fill: none; stroke: var(--cut, var(--paper)); stroke-linecap: round; stroke-linejoin: round; }
 .place .line-of { fill: none; stroke: var(--icon); stroke-linecap: round; stroke-linejoin: round; }
 .place .hole { fill: var(--cut, var(--paper)); }
-.speed-rest { opacity: 0.4; }
+.speed-rest, .size-most { opacity: 0.4; }
+.size { flex: none; fill: var(--icon); }
 .result-where :is(.place, .speed) { display: inline-block; vertical-align: -2px; margin-right: 5px; }
-.detail-where { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
-.meta > .meta-where { flex: 0 1 auto; min-width: 0; }
-.meta-where > span:last-child { overflow: hidden; text-overflow: ellipsis; }
-.meta > .meta-sell { gap: 3px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.meta-pair > .meta-sell { gap: 3px; color: var(--gold); font-variant-numeric: tabular-nums; }
 .meta-sell .icon { color: inherit; }
 .coin { display: grid; transform: rotate(-45deg); }
 .meta-hours { display: none; font-size: 11px; line-height: 13px; white-space: nowrap; color: var(--muted); }
-:is([data-mode="compact"], [data-mode="tight"]) .label-text { gap: 2px; }
-:is([data-mode="compact"], [data-mode="tight"]) .meta { display: grid; grid-template-columns: max-content max-content; gap: 2px 8px; width: var(--room); overflow: clip; mask-image: linear-gradient(90deg, var(--mask) calc(100% - 22px), transparent); }
-:is([data-mode="compact"], [data-mode="tight"]) .meta-where { grid-column: 1 / -1; width: 0; }
-:is([data-mode="compact"], [data-mode="tight"]) .meta-where > span:last-child { overflow: visible; }
-/* A short chip: the place and the time left, and nothing cut off */
-[data-mode="tight"] .meta { mask-image: none; overflow: visible; }
-[data-mode="tight"] :is(.meta-sell, .meta-left .icon) { display: none; }
+/* A short chip: the place and the time left */
+[data-mode="tight"] :is(.meta-sell, .meta-size) { display: none; }
 /* Text fades out just before the end of its card, never past it */
 :is([data-mode="loose"], [data-mode="tight"], [data-mode="compact"]) .label-text { width: min(var(--inside), 340px); mask-image: linear-gradient(90deg, var(--mask) calc(100% - 16px), transparent); }
 [data-mode="loose"] .meta { display: none; }
@@ -173,7 +168,7 @@ h1 { font: 700 23px/36px var(--display); white-space: nowrap; }
 .tick:checked { background-image: url(/ui/check-on.svg); }
 .tick::before { content: ""; position: absolute; inset: -9px; }
 /* On a card the whole left end is the tap area: 44px wide, and as tall as the card */
-.label .tick::before { inset: -19px -6px -19px -12px; }
+.label .tick::before { inset: -22px -6px -22px -12px; }
 
 /* Stays at the foot of the window. The cap draws the sheet's rounded bottom edge over the rows passing beneath. */
 .foot { position: sticky; z-index: 6; bottom: 0; flex: none; margin: 0 calc(-1 * var(--side)); padding: 8px var(--side) max(12px, env(safe-area-inset-bottom)); background: var(--paper); }
@@ -247,7 +242,6 @@ h1 { font: 700 23px/36px var(--display); white-space: nowrap; }
 .switch:checked { background: var(--mint-ink); }
 .switch:checked::after { transform: translateX(18px); }
 
-.facts [data-gold] { color: var(--gold); }
 
 /* Search */
 /* Safari can slide the page up behind the keyboard; keep paper there */
@@ -263,27 +257,42 @@ h1 { font: 700 23px/36px var(--display); white-space: nowrap; }
 .result-text { display: grid; min-width: 0; margin-right: auto; }
 .result-text span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .when { flex: none; font-size: 13px; font-weight: 500; color: var(--muted); }
-.when[data-out], .detail-when[data-out] { color: var(--mint-ink); }
+.when[data-out] { color: var(--mint-ink); }
 
-/* Details */
-.detail-top { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: 16px; }
-.detail-pic img { width: 140px; height: 120px; }
-.detail-when { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
-.caught-row { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; cursor: pointer; }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; }
+/* Details: the critter on the day's arc (Detail.tsx) */
+.cover { overflow: clip; }
+.cover .drawer-handle { position: absolute; z-index: 2; top: 8px; left: 50%; margin: 0 0 0 -18px; background: #ffffffa6; }
+.cover .panel-head { position: absolute; z-index: 2; top: 12px; right: 12px; padding: 0; }
+.cover .panel-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cover .panel-body { gap: 0; padding: 0 0 max(24px, env(safe-area-inset-bottom)); }
+.round-close { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #ffffff8c; color: var(--ink); transition: transform 140ms var(--ease-out); }
+.round-close::before { content: ""; position: absolute; inset: -5px; }
+/* The sky stops short of the box, behind the hill, so no sliver of it shows along the bottom edge. */
+.arc { position: relative; flex: none; overflow: clip; background-repeat: no-repeat; background-size: 100% calc(100% - 8px); }
+.arc svg { display: block; width: 100%; max-width: 430px; margin: 0 auto; overflow: visible; }
+.arc-day, .arc-out { fill: none; stroke: #ffffff8c; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 0.1 9; }
+.arc-out { stroke: var(--paper); stroke-width: 14; stroke-dasharray: none; }
+.arc text { font: 600 13px var(--text); fill: var(--ink); }
+.arc-sun { fill: var(--sun); }
+.arc-moon { fill: var(--moon); }
+.arc-hill { position: absolute; left: -30%; right: -30%; bottom: -152px; height: 200px; border-radius: 50%; background: var(--paper); }
+.arc-when { position: absolute; left: 0; right: 0; bottom: 66px; text-align: center; font: 700 20px/1.2 var(--display); }
+.arc:not([data-bright]) text { fill: var(--paper); }
+.arc:not([data-bright]) .arc-when { color: var(--paper); }
+.detail { position: relative; display: grid; gap: 20px; margin-top: -26px; padding: 0 20px; }
+.detail-name { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.detail-name p { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.detail-name span { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--label); }
+.months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.months li { padding: 6px 0; border-radius: 8px; background: var(--paper-2); font-size: 13px; text-align: center; color: var(--muted); }
+.months [data-on] { background: var(--mint-wash); color: var(--mint-ink); font-weight: 700; }
+.months [data-now] { box-shadow: inset 0 0 0 1.5px var(--pink); }
+.facts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; text-align: center; }
 .facts dt { font-size: 13px; color: var(--muted); }
 .facts dd { font-weight: 600; font-variant-numeric: tabular-nums; }
-h3 { font-size: 14px; font-weight: 600; margin-bottom: -10px; }
-h3 span { font-weight: 400; color: var(--muted); margin-left: 6px; }
-.months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
-.months li { padding: 7px 0; border: 1.5px solid transparent; border-radius: 9px; background: var(--paper-2); font-size: 13px; text-align: center; color: var(--muted); }
-.months [data-on] { background: var(--mint-wash); color: var(--mint-ink); font-weight: 600; }
-.months [data-now] { border-color: var(--pink); }
-.hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }
-.hours i { height: 24px; border-radius: 4px; background: var(--paper-3); }
-.hours [data-on] { background: var(--mint); }
-.hours [data-now] { box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 3px var(--pink); }
-.hours-scale { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: -14px; font-size: 12px; color: var(--muted); }
+.facts [data-gold="true"] { color: var(--gold); }
+.catch { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; border-radius: 26px; background: var(--ink); color: var(--paper); font-size: 16px; font-weight: 600; transition: transform 140ms var(--ease-out), background-color 200ms ease, color 200ms ease; }
+.catch[aria-pressed="true"] { background: var(--mint); color: var(--ink); }
 
 /* Desktop: the same view with more of the day showing */
 @media (min-width: 900px) {
@@ -295,7 +304,8 @@ h3 span { font-weight: 400; color: var(--muted); margin-left: 6px; }
   .wisp-far { display: block; }
   .lanes, .ruler { cursor: grab; }
   .label strong { font-size: 15px; }
-  .meta, .meta-hours { font-size: 12px; line-height: 14px; }
+  .meta { font-size: 11px; }
+  .meta-hours { font-size: 12px; line-height: 14px; }
   .foot { padding-bottom: 20px; }
 }
 @media (max-width: 399px) {
@@ -317,5 +327,5 @@ h3 span { font-weight: 400; color: var(--muted); margin-left: 6px; }
   .drawer, .dialog { transition: opacity 200ms ease; }
   .drawer:is([data-starting-style], [data-ending-style]) { transform: none; opacity: 0; }
   .dialog:is([data-starting-style], [data-ending-style]) { transform: translate(-50%, -50%); }
-  :is(.tool, .pill, .tab, .to-now, .solid):active { transform: none; }
+  :is(.tool, .pill, .tab, .to-now, .solid, .catch, .round-close):active { transform: none; }
 }

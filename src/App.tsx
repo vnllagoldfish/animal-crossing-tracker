@@ -1,17 +1,24 @@
 import { type MouseEvent, type RefObject, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import {
-  arrivesIn, BY_ID, type Critter, CRITTERS, type Hemisphere, hoursText, inHour, inMonth, isOut, type Kind, KINDS, leavesAfter, stretchAt, whenText,
-} from "./critters";
+import { arrivesIn, type Critter, CRITTERS, type Hemisphere, isOut, type Kind, KINDS, leavesAfter, stretchAt, whenText } from "./critters";
+import { Detail } from "./Detail";
 import { Panel } from "./Panel";
 import { RANGE_BEFORE, Sheet, type SheetHandle } from "./Sheet";
 import { type Settings, useCaught, useMedia, useNow, useSettings } from "./store";
-import { clock, clockText, DAY, dayStart, fromInput, HOUR, hourOf, MONTHS, monthOf, shortDate, toInput } from "./time";
+import { clock, clockText, DAY, dayStart, fromInput, HOUR, MONTHS, monthOf, shortDate, toInput } from "./time";
 import { Place } from "./places";
 import { SkyClock } from "./sky";
-import { bells, Choice, Icon, Picture, Speed, speedText, Tick } from "./ui";
+import { Choice, Icon, Picture, SIZES, Speed, SPEEDS, speedText } from "./ui";
 
-type Sort = "left" | "sell" | "name";
+/** "type" is each list's own order: insects by family, fish by size, sea creatures by speed. */
+type Sort = "type" | "left" | "sell" | "name";
+const TYPE_SORT: Record<Kind, string> = { insect: "Species", fish: "Size", sea: "Speed" };
+const FAMILIES = ["Butterflies and moths", "Dragonflies", "Cicadas", "Crickets and mantises", "Beetles", "Stags", "Other bugs"];
+/** Within a family, the Critterpedia's own order keeps look-alikes side by side. */
+const typeRank = (c: Critter) =>
+  c.kind === "insect" ? FAMILIES.indexOf(c.family!) * 100 + c.num
+  : c.kind === "fish" ? SIZES.indexOf(c.shadow!)
+  : SPEEDS.indexOf(c.speed!);
 interface Filter { groups: string[]; todo: boolean }
 const NO_FILTER: Filter = { groups: [], todo: false };
 const stripStart = (t: number) => dayStart(t) - RANGE_BEFORE * HOUR;
@@ -33,7 +40,7 @@ export function App() {
   const [kind, setKind] = useState<Kind>(first.kind);
   const [picked, setPicked] = useState<number | null>(first.picked);
   const [filters, setFilters] = useState<Record<Kind, Filter>>({ insect: NO_FILTER, fish: NO_FILTER, sea: NO_FILTER });
-  const [sort, setSort] = useState<Sort>("left");
+  const [sort, setSort] = useState<Sort>("type");
   const [open, setOpen] = useState<Open>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const wide = useMedia("(min-width: 900px)");
@@ -79,7 +86,7 @@ export function App() {
   // Everything the timeline may show as it scrolls. It puts a critter on the board when its chip is in view.
   const rows = useMemo(() => {
     const list = CRITTERS.filter((c) => c.kind === kind && (!filter.todo || !caught.has(c.id)) && matches(c, filter.groups));
-    // Out now first, soonest to leave on top; then the rest, soonest to arrive on top.
+    // By time: out now first, soonest to leave on top; then the rest, soonest to arrive on top.
     const turn = new Map(list.map((c) => {
       const now = stretchAt(c, h, hour);
       if (now) return [c.id, now.end];
@@ -88,6 +95,7 @@ export function App() {
       return [c.id, next + 2 * DAY];
     }));
     const by: Record<Sort, (a: Critter, b: Critter) => number> = {
+      type: (a, b) => typeRank(a) - typeRank(b) || turn.get(a.id)! - turn.get(b.id)!,
       left: (a, b) => turn.get(a.id)! - turn.get(b.id)!,
       sell: (a, b) => b.sell - a.sell,
       name: () => 0,
@@ -172,7 +180,7 @@ export function App() {
 
       <Panel open={open === "filter"} onClose={() => setOpen(null)} title={`Filter ${noun}`} wide={wide}>
         <Filters kind={kind} filter={filter} set={setFilter} out={out} caught={caught} />
-        <Choice label="Sort by" value={sort} onChange={setSort} options={[["left", "Time left"], ["sell", "Price"], ["name", "Name"]]} />
+        <Choice label="Sort by" value={sort} onChange={setSort} options={[["type", TYPE_SORT[kind]], ["left", "Time left"], ["sell", "Price"], ["name", "Name"]]} />
         <div className="panel-foot">
           <button type="button" className="text-button" disabled={!activeFilters} onClick={() => setFilter(NO_FILTER)}>Clear all</button>
           <button type="button" className="solid" onClick={() => setOpen(null)}>Show {outNow}</button>
@@ -268,7 +276,6 @@ const HEADINGS: Record<Kind, ["family" | "spot" | "shadow" | "speed", string][]>
   fish: [["spot", "Where it swims"], ["shadow", "Shadow size"]],
   sea: [["shadow", "Shadow size"], ["speed", "How fast it moves"]],
 };
-const ORDER = ["X-Small", "Small", "Medium", "Large", "X-Large", "X-Large w/Fin", "XX-Large", "Long", "Stationary", "Very slow", "Slow", "Fast", "Very fast"];
 
 function Filters({ kind, filter, set, out, caught }: {
   kind: Kind; filter: Filter; set: (f: Filter) => void; out: Critter[]; caught: ReadonlySet<string>;
@@ -283,7 +290,7 @@ function Filters({ kind, filter, set, out, caught }: {
       </label>
       {HEADINGS[kind].map(([key, title]) => {
         const values = [...new Set(CRITTERS.filter((c) => c.kind === kind).map((c) => c[key]!))]
-          .sort((a, b) => (ORDER.includes(a) ? ORDER.indexOf(a) - ORDER.indexOf(b) : a.localeCompare(b)));
+          .sort((a, b) => (key === "shadow" ? SIZES.indexOf(a) - SIZES.indexOf(b) : key === "speed" ? SPEEDS.indexOf(a) - SPEEDS.indexOf(b) : a.localeCompare(b)));
         return (
           <fieldset key={key} className="field">
             <legend>{title}</legend>
@@ -372,53 +379,5 @@ function SettingsForm({ settings, patch }: { settings: Settings; patch: (p: Part
         A fan project, not affiliated with Nintendo.
       </p>
     </>
-  );
-}
-
-function Detail({ id, close, at, settings, wide, caught, toggle }: {
-  id: string | null; close: () => void; at: number; settings: Settings; wide: boolean; caught: ReadonlySet<string>; toggle: (id: string) => void;
-}) {
-  // Keep the last critter while the panel slides away.
-  const last = useRef<Critter | null>(null);
-  if (id) last.current = BY_ID.get(id) ?? null;
-  const c = last.current;
-  const h = settings.hemisphere;
-  if (!c) return null;
-  const when = whenText(c, h, at, settings.h24);
-  const facts: [string, string][] = [
-    ["Sells for", `${bells(c.sell)} bells`],
-    ...(c.kind === "insect" ? [["Flick pays", `${bells(c.sell * 1.5)} bells`]] as [string, string][] : []),
-    ...(c.kind === "fish" ? [["C.J. pays", `${bells(c.sell * 1.5)} bells`]] as [string, string][] : []),
-    ...(c.shadow ? [["Shadow", c.shadow.replace("w/Fin", "with fin")]] as [string, string][] : []),
-    ...(c.speed ? [["Speed", speedText(c.speed)]] as [string, string][] : []),
-    ...(c.weather ? [["Weather", c.weather]] as [string, string][] : []),
-  ];
-  return (
-    <Panel open={id !== null} onClose={close} title={c.name} wide={wide}>
-      <div className="detail-top">
-        <div className="detail-pic"><Picture c={c} image="book" size={140} /></div>
-        <div>
-          <p className="detail-when" data-out={when.out || undefined}>{when.text}</p>
-          {c.kind !== "sea" && <p className="detail-where"><Place where={c.where} size={20} />{c.where}</p>}
-          <label className="caught-row"><Tick c={c} on={caught.has(c.id)} toggle={toggle} /><span aria-hidden="true">Caught</span></label>
-        </div>
-      </div>
-      <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd data-gold={v.endsWith("bells") || undefined}>{v}</dd></div>)}</dl>
-      <h3>Months</h3>
-      <ol className="months">
-        {MONTHS.map((m, i) => (
-          <li key={m} data-on={inMonth(c, h, i + 1) || undefined} data-now={monthOf(at) === i + 1 || undefined}>
-            {m.slice(0, 3)}<span className="sr">{inMonth(c, h, i + 1) ? ", out" : ", not out"}</span>
-          </li>
-        ))}
-      </ol>
-      <h3>Hours <span>{hoursText(c, h, settings.h24)}</span></h3>
-      <div className="hours" aria-hidden="true">
-        {Array.from({ length: 24 }, (_, i) => <i key={i} data-on={inHour(c, h, i) || undefined} data-now={hourOf(at) === i || undefined} />)}
-      </div>
-      <div className="hours-scale" aria-hidden="true">
-        {[0, 6, 12, 18].map((i) => <span key={i}>{clockText(i * HOUR, settings.h24)}</span>)}
-      </div>
-    </Panel>
   );
 }
