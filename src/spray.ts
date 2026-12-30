@@ -28,7 +28,7 @@ export function spray(bar: HTMLElement, kind: Kind, left: number, width: number)
   bar.append(box);
   const tick = bar.querySelector(".tick")!.getBoundingClientRect();
   const area = canvas.getBoundingClientRect();
-  const wave = one.wave = drawWave(canvas, (tick.left + tick.width / 2 - area.left) / area.width, 0.5);
+  const wave = one.wave = drawWave(canvas, (tick.left + tick.width / 2 - area.left) / area.width, (tick.top + tick.height / 2 - area.top) / area.height);
   const spent = one;
   const clear = () => { if (spent.wave !== wave) return; spent.wave = null; box.remove(); };
   if (wave) wave.onfinish = clear;

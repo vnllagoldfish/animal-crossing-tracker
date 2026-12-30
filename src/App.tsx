@@ -1,6 +1,7 @@
 import { type MouseEvent, type RefObject, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { arrivesIn, type Critter, CRITTERS, type Hemisphere, isOut, type Kind, KINDS, leavesAfter, stretchAt, whenText } from "./critters";
+import { Book, type Shelf } from "./Book";
 import { Detail } from "./Detail";
 import { Panel } from "./Panel";
 import { RANGE_BEFORE, Sheet, type SheetHandle } from "./Sheet";
@@ -10,8 +11,8 @@ import { Place } from "./places";
 import { SkyClock } from "./sky";
 import { Choice, Icon, Picture, SIZES, Speed, SPEEDS, speedText } from "./ui";
 
-/** "type" is each list's own order: insects by family, fish by size, sea creatures by speed. */
-type Sort = "type" | "left" | "sell" | "name";
+/** "book" is the Critterpedia's order. "type" is each list's own: insects by family, fish by size, sea creatures by speed. */
+type Sort = "book" | "type" | "left" | "sell" | "name";
 const TYPE_SORT: Record<Kind, string> = { insect: "Species", fish: "Size", sea: "Speed" };
 const FAMILIES = ["Butterflies and moths", "Dragonflies", "Cicadas", "Crickets and mantises", "Beetles", "Stags", "Other bugs"];
 /** Within a family, the Critterpedia's own order keeps look-alikes side by side. */
@@ -27,7 +28,9 @@ function fromUrl() {
   const q = new URLSearchParams(location.search);
   const tab = q.get("tab");
   const at = fromInput(q.get("at") ?? "");
-  return { kind: (KINDS.some((k) => k.kind === tab) ? tab : "insect") as Kind, picked: Number.isFinite(at) ? at : null };
+  const known = KINDS.some((k) => k.kind === tab) ? (tab as Kind) : null;
+  const book = q.get("view") === "book";
+  return { kind: book ? "insect" : known ?? "insect", shelf: (book && known) || "all", picked: Number.isFinite(at) ? at : null, book } as { kind: Kind; shelf: Shelf; picked: number | null; book: boolean };
 }
 
 type Open = "filter" | "search" | "settings" | "time" | null;
@@ -38,9 +41,13 @@ export function App() {
   const now = useNow(settings.zone);
   const [first] = useState(fromUrl);
   const [kind, setKind] = useState<Kind>(first.kind);
+  // The Critterpedia is a page of its own, with its own tab and its own critter up top.
+  const [book, setBook] = useState(first.book);
+  const [shelf, setShelf] = useState<Shelf>(first.shelf);
+  const [shown, setShown] = useState<string | null>(null);
   const [picked, setPicked] = useState<number | null>(first.picked);
   const [filters, setFilters] = useState<Record<Kind, Filter>>({ insect: NO_FILTER, fish: NO_FILTER, sea: NO_FILTER });
-  const [sort, setSort] = useState<Sort>("type");
+  const [sort, setSort] = useState<Sort>("book");
   const [open, setOpen] = useState<Open>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const wide = useMedia("(min-width: 900px)");
@@ -58,11 +65,40 @@ export function App() {
 
   useEffect(() => {
     const q = new URLSearchParams();
-    if (kind !== "insect") q.set("tab", kind);
+    const tab = book ? shelf : kind;
+    if (tab !== (book ? "all" : "insect")) q.set("tab", tab);
     if (picked !== null) q.set("at", toInput(picked));
+    if (book) q.set("view", "book");
     const id = setTimeout(() => history.replaceState(null, "", q.size ? `?${q}` : location.pathname), 250);
     return () => clearTimeout(id);
-  }, [kind, picked]);
+  }, [kind, shelf, picked, book]);
+
+  // Opening the book adds a step to the browser's history, so swiping back leaves it too.
+  const opened = useRef(false);
+  const place = useRef(0);
+  const openBook = () => {
+    place.current = scrollY;
+    opened.current = true;
+    history.pushState(null, "", location.href);
+    setShelf("all");
+    setShown(null);
+    setBook(true);
+  };
+  const closeBook = () => { if (opened.current) history.back(); else setBook(false); };
+  useEffect(() => {
+    const back = () => { opened.current = false; setBook(false); };
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, []);
+  useEffect(() => { if (first.book) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#ffffff"); }, []);
+  const turned = useRef(book);
+  useLayoutEffect(() => {
+    if (turned.current === book) return;
+    turned.current = book;
+    scrollTo({ top: book ? 0 : place.current, behavior: "instant" });
+    const pill = document.querySelector<HTMLElement>(".tab[aria-pressed=true]");
+    if (!book && pill) sheet.current?.enter(pill);
+  }, [book]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -95,6 +131,7 @@ export function App() {
       return [c.id, next + 2 * DAY];
     }));
     const by: Record<Sort, (a: Critter, b: Critter) => number> = {
+      book: (a, b) => a.num - b.num,
       type: (a, b) => typeRank(a) - typeRank(b) || turn.get(a.id)! - turn.get(b.id)!,
       left: (a, b) => turn.get(a.id)! - turn.get(b.id)!,
       sell: (a, b) => b.sell - a.sell,
@@ -106,8 +143,15 @@ export function App() {
 
   const has = useRef(caught);
   has.current = caught;
-  const toggle = useCallback((id: string) => { sheet.current?.tick(id, !has.current.has(id)); toggleCaught(id); }, [toggleCaught]);
+  const toggle = useCallback((id: string, box?: HTMLElement) => { sheet.current?.tick(id, !has.current.has(id), box); toggleCaught(id); }, [toggleCaught]);
   const openDetail = useCallback((id: string) => { setOpen(null); setDetail(id); }, []);
+  // In the book, a critter found by searching goes up top instead.
+  const showInBook = (id: string) => {
+    setOpen(null);
+    setShelf((s) => (s === "all" || CRITTERS.some((c) => c.id === id && c.kind === s) ? s : "all"));
+    setShown(id);
+    requestAnimationFrame(() => document.querySelector(`[data-critter="${id}"]`)?.scrollIntoView({ block: "center" }));
+  };
 
   // The rows arrive from the pill that was tapped. Keyboard presses (detail 0) switch at once, with no show.
   const pickKind = (k: Kind) => (e: MouseEvent<HTMLElement>) => {
@@ -117,7 +161,7 @@ export function App() {
   };
   useEffect(() => {
     const pill = document.querySelector<HTMLElement>(".tab[aria-pressed=true]");
-    if (pill) sheet.current?.enter(pill);
+    if (pill && !first.book) sheet.current?.enter(pill);
   }, []);
   const goLive = () => { setPicked(null); setOpen(null); requestAnimationFrame(() => sheet.current?.toTime(true)); };
   const noun = KINDS.find((k) => k.kind === kind)!.noun;
@@ -127,23 +171,26 @@ export function App() {
   return (
     <>
     <div className="sky-edge" aria-hidden="true" />
-    <div className="world">
-      <Sky ref={sky} />
+    <div className="world" data-book={book || undefined}>
+      {!book && <Sky ref={sky} />}
       <div className="app">
       <header className="top">
-        <div className="clock">
+        {!book && <div className="clock">
           <button type="button" className="clock-button" onClick={() => setOpen("time")} aria-label={`Island time ${digits} ${half}, ${shortDate(at)}. Change the time shown`}>
             <span className="clock-time">{digits}{half && <i>{half}</i>}</span>
             <span className="clock-date">{shortDate(at)}</span>
           </button>
           {!live && <button type="button" className="pill" onClick={goLive}>Back to now</button>}
-        </div>
+          <button type="button" className="book-button" onClick={openBook} aria-label="Critterpedia" title="Critterpedia"><Icon name="book" w={24} h={24} /></button>
+        </div>}
         <div className="title">
-          <h1>Active Now</h1>
+          {book
+            ? <><h1 className="sr">Critterpedia</h1><button type="button" className="back" onClick={closeBook}><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 9H3.500M8 4L3 9l5 5" /></svg>Back</button></>
+            : <h1>Active Now</h1>}
           <div className="tools">
-            <button type="button" className="tool" onClick={() => setOpen("filter")} aria-label={activeFilters ? `Filter, ${activeFilters} on` : "Filter"}>
+            {!book && <button type="button" className="tool" onClick={() => setOpen("filter")} aria-label={activeFilters ? `Filter, ${activeFilters} on` : "Filter"}>
               <Icon name="filter" />{activeFilters > 0 && <span className="badge">{activeFilters}</span>}
-            </button>
+            </button>}
             <button type="button" className="tool" onClick={() => setOpen("search")} aria-label="Search critters"><Icon name="search" /></button>
             <button type="button" className="tool" onClick={() => setOpen("settings")} aria-label="Settings"><Icon name="settings" /></button>
           </div>
@@ -152,16 +199,17 @@ export function App() {
 
       <main className="main">
         <div className="tabs" role="group" aria-label="Critter type">
+          {book && <button type="button" className="tab" aria-pressed={shelf === "all"} onClick={() => setShelf("all")}><span>All</span>{shelf === "all" && <span className="fillet" aria-hidden="true" />}</button>}
           {KINDS.map((k) => (
-            <button key={k.kind} type="button" className="tab" data-kind={k.kind} aria-pressed={k.kind === kind} onClick={pickKind(k.kind)}>
+            <button key={k.kind} type="button" className="tab" data-kind={k.kind} aria-pressed={k.kind === (book ? shelf : kind)} onClick={book ? () => setShelf(k.kind) : pickKind(k.kind)}>
               <Icon name={k.kind} {...{ insect: { w: 20, h: 20 }, fish: { w: 18, h: 16 }, sea: { w: 13, h: 16 } }[k.kind]} />
               <span>{k.label}</span>
-              {k.kind === kind && <span className="fillet" aria-hidden="true" />}
+              {k.kind === (book ? shelf : kind) && <span className="fillet" aria-hidden="true" />}
             </button>
           ))}
-          <button type="button" className="to-now" onClick={goLive} aria-label="Go to now" title="Go to now"><Icon name="now" w={18} h={18} /></button>
+          {!book && <button type="button" className="to-now" onClick={goLive} aria-label="Go to now" title="Go to now"><Icon name="now" w={18} h={18} /></button>}
         </div>
-        <Sheet
+        {book ? <Book shelf={shelf} at={at} settings={settings} caught={caught} toggle={toggleCaught} shown={shown} show={setShown} /> : <Sheet
           ref={sheet} rows={rows} at={at} live={live} from={from} settings={settings}
           caught={caught} toggle={toggle} open={openDetail}
           label={`${KINDS.find((k) => k.kind === kind)!.label} out at ${clockText(at, settings.h24)}`}
@@ -175,19 +223,19 @@ export function App() {
             </>
           }
           footer={<LastChance kind={kind} month={month} h={h} image={settings.image} caught={caught} open={openDetail} noun={noun} />}
-        />
+        />}
       </main>
 
       <Panel open={open === "filter"} onClose={() => setOpen(null)} title={`Filter ${noun}`} wide={wide}>
         <Filters kind={kind} filter={filter} set={setFilter} out={out} caught={caught} />
-        <Choice label="Sort by" value={sort} onChange={setSort} options={[["type", TYPE_SORT[kind]], ["left", "Time left"], ["sell", "Price"], ["name", "Name"]]} />
+        <Choice label="Sort by" value={sort} onChange={setSort} options={[["book", "Critterpedia"], ["type", TYPE_SORT[kind]], ["left", "Time left"], ["sell", "Price"], ["name", "Name"]]} />
         <div className="panel-foot">
           <button type="button" className="text-button" disabled={!activeFilters} onClick={() => setFilter(NO_FILTER)}>Clear all</button>
           <button type="button" className="solid" onClick={() => setOpen(null)}>Show {outNow}</button>
         </div>
       </Panel>
       <Panel open={open === "search"} onClose={() => setOpen(null)} title="Look up a critter" wide={wide} search>
-        <Search at={at} settings={settings} caught={caught} open={openDetail} />
+        <Search at={at} settings={settings} caught={caught} open={book ? showInBook : openDetail} />
       </Panel>
       <Panel open={open === "settings"} onClose={() => setOpen(null)} title="Settings" wide={wide}>
         <SettingsForm settings={settings} patch={patch} />
@@ -222,11 +270,11 @@ const matches = (c: Critter, groups: string[]) => {
 /** Where the stars sit, in % across and px down, and how big they are */
 const STARS = [[6, 12, 2], [14, 48, 1.5], [22, 22, 1.5], [31, 60, 2], [37, 14, 2], [44, 44, 1.5], [51, 20, 2.5], [57, 58, 1.5], [63, 10, 1.5], [68, 38, 2], [75, 64, 1.5], [80, 18, 2], [86, 46, 1.5], [92, 26, 2.5], [97, 58, 1.5]];
 
-function Sky({ ref }: { ref: RefObject<SkyClock | null> }) {
+export function Sky({ ref }: { ref: RefObject<SkyClock | null> }) {
   const el = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const clock = ref.current = new SkyClock(el.current!);
-    return () => { clock.destroy(); };
+    return () => { clock.destroy(); if (ref.current === clock) ref.current = null; };
   }, []);
   return (
   <div ref={el} className="sky" aria-hidden="true">

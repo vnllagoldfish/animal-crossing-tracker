@@ -10,8 +10,8 @@ export const Picture = ({ c, image, size }: { c: Critter; image: Settings["image
   <img src={`/critters/${image}/${c.id}.webp`} alt="" width={size} height={size} draggable={false} decoding="async" />
 );
 
-export const Tick = ({ c, on, toggle }: { c: Critter; on: boolean; toggle: (id: string) => void }) => (
-  <input type="checkbox" className="tick" data-no-pan checked={on} onChange={() => toggle(c.id)} aria-label={`Caught ${c.name}`} />
+export const Tick = ({ c, on, toggle }: { c: Critter; on: boolean; toggle: (id: string, box: HTMLElement) => void }) => (
+  <input type="checkbox" className="tick" data-no-pan checked={on} onChange={(e) => toggle(c.id, e.currentTarget)} aria-label={`Caught ${c.name}`} />
 );
 
 export const SPEEDS = ["Stationary", "Very slow", "Slow", "Medium", "Fast", "Very fast"];

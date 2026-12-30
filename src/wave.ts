@@ -11,7 +11,9 @@ const FRAGMENT = `
 precision highp float;
 varying vec2 uv;
 uniform vec2 from;    // where it starts, 0 to 1
-uniform float aspect; // width / height
+uniform vec2 way;     // which way it flows: right, left, down or up
+uniform float room;   // how far the card reaches that way, 0 to 1
+uniform float aspect; // the card's length along the flow / across it
 uniform float t;      // 0 to 1
 uniform float seed;
 uniform vec3 a, b, c; // near the start, on the way, leading edge
@@ -24,9 +26,9 @@ float noise(vec2 p) {
 }
 
 void main() {
-  // A card is wide and low, so the curtain is drawn sideways: x runs down the card, y along it.
-  float x = (uv.y - from.y) * 0.7;
-  float y = (uv.x - from.x) / (1.0 - from.x);
+  // y runs along the flow, x across it.
+  float x = dot(uv - from, way.yx) * 0.7;
+  float y = dot(uv - from, way) / room;
 
   // How far along the wave this point is. The edges lag the start, then level off.
   vec2 q = vec2(x * 2.6, y * max(1.5, aspect * 0.22) - t * 1.1) + seed;
@@ -94,7 +96,12 @@ export function drawWave(canvas: HTMLCanvasElement, x: number, y: number): Anima
     gl.uniform3f(at(name), (n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
   }
   gl.uniform2f(at("from"), x, y);
-  gl.uniform1f(at("aspect"), w / h);
+  // Away from the checkbox, towards the far side; up a tall card whose checkbox is at its foot.
+  const up = h > w * 1.2 && Math.abs(x - 0.5) < 0.25;
+  const left = !up && x > 0.5;
+  gl.uniform2f(at("way"), up ? 0 : left ? -1 : 1, up ? -1 : 0);
+  gl.uniform1f(at("room"), Math.max(up ? y : left ? x : 1 - x, 0.05));
+  gl.uniform1f(at("aspect"), up ? h / w : w / h);
   // A new shape every time
   gl.uniform1f(at("seed"), Math.random() * 40);
 

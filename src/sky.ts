@@ -85,6 +85,10 @@ export class SkyClock {
   destroy() {
     cancelAnimationFrame(this.raf);
     wide.removeEventListener("change", this.onWide);
+    // The Critterpedia has no sky: leave the page and Safari's bars white.
+    this.edge.style.background = "#ffffff";
+    document.documentElement.style.backgroundColor = document.body.style.backgroundColor = "";
+    this.meta?.setAttribute("content", "#ffffff");
   }
 
   /** Go to a time, in wall-clock ms. */

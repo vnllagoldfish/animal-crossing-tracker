@@ -1,0 +1,9 @@
+.ch-page { max-width: 1280px; margin: 0 auto; padding: 32px 20px 64px; }
+.ch-page > ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 40px 28px; margin-top: 28px; }
+.ch-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 66px; margin-bottom: 12px; }
+.ch-head h2 { font-size: 18px; }
+.ch-head p, .ch-from, .ch-page > p { font-size: 14px; color: var(--muted); }
+.ch-head .pill { flex: none; height: 44px; border-radius: 22px; }
+.ch-frame { height: 440px; overflow: auto; border-radius: 20px; box-shadow: 0 0 0 1px var(--rule); }
+.ch-frame .book { border: 0; border-radius: 0; }
+.ch-from { margin-top: 10px; }

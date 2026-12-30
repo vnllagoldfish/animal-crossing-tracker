@@ -30,13 +30,7 @@ export function Detail({ id, close, at, settings, wide, caught, toggle }: Props)
           <p aria-hidden="true">{c.name}</p>
           <span>{c.kind !== "sea" && <Place where={c.where} size={18} />}{c.where}</span>
         </div>
-        <ol className="months" aria-label="Months">
-          {MONTHS.map((m, i) => (
-            <li key={m} data-on={inMonth(c, h, i + 1) || undefined} data-now={monthOf(at) === i + 1 || undefined}>
-              <span aria-hidden="true">{m[0]}</span><span className="sr">{m}{inMonth(c, h, i + 1) ? ", out" : ", not out"}</span>
-            </li>
-          ))}
-        </ol>
+        <Months c={c} h={h} at={at} />
         <dl className="facts">
           <Fact name="Nook's Cranny" gold>{bells(c.sell)}<span className="sr"> bells</span></Fact>
           {buyer && <Fact name={buyer} gold>{bells(c.sell * 1.5)}<span className="sr"> bells</span></Fact>}
@@ -52,6 +46,17 @@ export function Detail({ id, close, at, settings, wide, caught, toggle }: Props)
     </Panel>
   );
 }
+
+/** The year in twelve letters: green when it is out, ringed for the month shown. */
+export const Months = ({ c, h, at }: { c: Critter; h: Hemisphere; at: number }) => (
+  <ol className="months" aria-label="Months">
+    {MONTHS.map((m, i) => (
+      <li key={m} data-on={inMonth(c, h, i + 1) || undefined} data-now={monthOf(at) === i + 1 || undefined}>
+        <span aria-hidden="true">{m[0]}</span><span className="sr">{m}{inMonth(c, h, i + 1) ? ", out" : ", not out"}</span>
+      </li>
+    ))}
+  </ol>
+);
 
 const Fact = ({ name, gold, children }: { name: string; gold?: boolean; children: ReactNode }) => (
   <div><dt>{name}</dt><dd data-gold={gold}>{children}</dd></div>

@@ -4,6 +4,7 @@ import { enter } from "./entrance";
 import { Place } from "./places";
 import { ROW, SheetPhysics } from "./physics";
 import type { Settings } from "./store";
+import { burst } from "./cheer";
 import { spray } from "./spray";
 import { clock, clockText, DAY, HOUR, hourOf, shortDate } from "./time";
 import { bells, Icon, Picture, Size, sizeText, Speed, speedText, Tick } from "./ui";
@@ -19,11 +20,11 @@ const LEAD = 94;
 /** Where a label's text begins, counted from its left edge. */
 const TEXT_AT = 102;
 /** Cards closing the gap a removed one left: slow and eased at both ends, so the eye can follow them. */
-const CLOSE = { duration: 480, easing: "cubic-bezier(0.45, 0, 0.15, 1)" };
+const CLOSE = { duration: 680, easing: "cubic-bezier(0.45, 0, 0.15, 1)" };
 /** Cards making room for a new one: quick, so they are out of its way as it fades in. */
 const OPEN = { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
 
-export interface SheetHandle { toTime: (smooth: boolean) => void; tick: (id: string, on: boolean) => void; enter: (origin: HTMLElement) => void }
+export interface SheetHandle { toTime: (smooth: boolean) => void; tick: (id: string, on: boolean, box?: HTMLElement) => void; enter: (origin: HTMLElement) => void }
 
 interface Props {
   ref: Ref<SheetHandle>;
@@ -34,7 +35,7 @@ interface Props {
   from: number;
   settings: Settings;
   caught: ReadonlySet<string>;
-  toggle: (id: string) => void;
+  toggle: (id: string, box?: HTMLElement) => void;
   open: (id: string) => void;
   /** The time the timeline is at: the marker's, moved along by any sideways scrolling */
   onTravel: (t: number) => void;
@@ -178,10 +179,11 @@ export function Sheet(p: Props) {
     jump(left, smooth);
   };
   /** A critter was ticked or unticked: its picture swings, and a new catch fills its card with colour. */
-  const tick = (id: string, on: boolean) => {
+  const tick = (id: string, on: boolean, box?: HTMLElement) => {
     physics.current?.kick(id);
     const c = rows.find((r) => r.id === id);
     if (!on || !c) return;
+    if (box) burst(box, c.kind); // not when it was ticked in the critter's own sheet
     const { left, width } = view.current;
     for (const bar of bars.current) {
       if (bar.dataset.of !== id || bar.hasAttribute("data-off")) continue;
@@ -319,7 +321,7 @@ interface RowProps {
   c: Critter; from: number; segs: Segment[]; settings: Settings;
   /** Start of the chip that covers the time shown, and how long it has left */
   now: number | null; left: string;
-  on: boolean; toggle: (id: string) => void; open: (id: string) => void;
+  on: boolean; toggle: (id: string, box?: HTMLElement) => void; open: (id: string) => void;
 }
 
 /** "4 pm to 9 pm", for a chip that is not running at the time shown. */
